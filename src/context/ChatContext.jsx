@@ -4,150 +4,182 @@ import { contactsData } from '../data/contacts.Data.jsx';
 import { initialMessages } from "../data/initialMessages";
 import { useNavigate } from "react-router-dom";
 
-
-
 const ChatContext = createContext();
 
 export const ChatProvider = ({ children }) => {
+  const navigate = useNavigate();
+  const contacts = contactsData;
 
-    const [userName, setUserName] = useState(() => {
-        return localStorage.getItem('cracks_user') || 'Usuario';
+  // ======================
+  // USER
+  // ======================
+  const [userName, setUserName] = useState(() => {
+    return localStorage.getItem('cracks_user') || 'Usuario';
+  });
+
+  // ======================
+  // STATUS
+  // ======================
+  const [activeStatus, setActiveStatus] = useState(null);
+  const openStatus = (videoUrl) => setActiveStatus(videoUrl);
+  const closeStatus = () => setActiveStatus(null);
+
+  // ======================
+  // MENSAJES
+  // Estructura esperada:
+  // messages = { [contactId]: Message[] }
+  // ======================
+  const [messages, setMessages] = useState(() => {
+    const saved = localStorage.getItem('cracks_messages');
+    const initialUser = localStorage.getItem('cracks_user') || 'Usuario';
+
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+
+        // Blindaje: debe ser objeto (NO array) para tu estructura actual
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed;
+        }
+      } catch (e) {
+        // si el JSON está roto, caemos a initialMessages
+      }
+    }
+
+    return initialMessages(initialUser);
+  });
+
+  const [isTyping, setIsTyping] = useState(null);
+
+  // ======================
+  // STORAGE
+  // ======================
+  useEffect(() => {
+    localStorage.setItem('cracks_user', userName);
+  }, [userName]);
+
+  useEffect(() => {
+    localStorage.setItem('cracks_messages', JSON.stringify(messages));
+  }, [messages]);
+
+  // ======================
+  // (OPCIONAL) Marcar como leídos los mensajes del usuario
+  // cuando cambia el userName, sin romper (messages es OBJETO)
+  // Si no querés esto, podés borrar todo este useEffect.
+  // ======================
+  useEffect(() => {
+    if (userName === 'Usuario') return;
+
+    setMessages(prev => {
+      const prevObj = prev && typeof prev === 'object' ? prev : {};
+
+      const updated = Object.fromEntries(
+        Object.entries(prevObj).map(([cid, arr]) => {
+          const safeArr = Array.isArray(arr) ? arr : [];
+          return [
+            cid,
+            safeArr.map(m =>
+              m.author === userName ? { ...m, status: 'read' } : m
+            ),
+          ];
+        })
+      );
+
+      return updated;
     });
+  }, [userName]);
 
-    const [activeStatus, setActiveStatus] = useState(null);
+  // ======================
+  // LOGOUT
+  // ======================
+  const logout = () => {
+    localStorage.removeItem('cracks_user');
+    localStorage.removeItem('cracks_messages');
+    setUserName('Usuario');
+    navigate("/login");
+  };
 
-    const openStatus = (videoUrl) => setActiveStatus(videoUrl);
-    const closeStatus = () => setActiveStatus(null);
-    const navigate = useNavigate();
-    const contacts = contactsData;
+  // ======================
+  // SEND MESSAGE
+  // ======================
+  const sendMessage = (contactId, text) => {
+    const hora = formatTime(new Date());
 
-    useEffect(() => {
-        if (userName !== 'Usuario') {
-            setMessages(prev => prev.map(msg => {
-                // Si el mensaje es del usuario y es para este chat, ponerlo como leído
-                if (msg.author === userName && msg.phoneNumber === phoneNumber) {
-                    return { ...msg, status: 'read' };
-                }
-                return msg;
-            }));
-        };
-    }, [userName]);
-
-
-
-    // ======================
-    // MENSAJES
-    // ======================
-
-    const [messages, setMessages] = useState(() => {
-        const saved = localStorage.getItem('cracks_messages');
-        if (saved) return JSON.parse(saved);
-        const initialUser = localStorage.getItem('cracks_user') || 'Usuario';
-        return initialMessages(initialUser);
-    });
-
-    const [isTyping, setIsTyping] = useState(null);
-
-    // ======================
-    // STORAGE
-    // ======================
-
-    useEffect(() => {
-        localStorage.setItem('cracks_user', userName);
-    }, [userName]);
-
-    useEffect(() => {
-        localStorage.setItem('cracks_messages', JSON.stringify(messages));
-    }, [messages]);
-
-    // ======================
-    // LOGOUT
-    // ======================
-
-    const logout = () => {
-        localStorage.removeItem('cracks_user');
-        localStorage.removeItem('cracks_messages');
-        setUserName('Usuario');
-        navigate("/login");
+    const newMessage = {
+      id: Date.now(),
+      text,
+      author: userName,
+      time: hora,
+      status: 'sent'
     };
 
+    // 1) Agrega el mensaje del usuario (blindado)
+    setMessages(prev => {
+      const prevObj = prev && typeof prev === 'object' ? prev : {};
+      const currentChat = Array.isArray(prevObj[contactId]) ? prevObj[contactId] : [];
 
-    // ======================
-    // SEND MESSAGE
-    // ======================
+      return {
+        ...prevObj,
+        [contactId]: [...currentChat, newMessage]
+      };
+    });
 
-    const sendMessage = (contactId, text) => {
+    // typing animation
+    setIsTyping(contactId);
 
-        const hora = formatTime(new Date());
+    setTimeout(() => {
+      const contact = contacts.find(c => c.PhoneNumber === contactId);
 
-        const newMessage = {
-            id: Date.now(),
-            text,
-            author: userName,
-            time: hora,
-            status: 'sent'
+      if (contact) {
+        const reply = {
+          id: Date.now() + 1,
+          text: getBotResponse(userName, text),
+          author: contact.name,
+          time: formatTime(new Date()),
+          status: 'read'
         };
 
-        setMessages(prev => ({
-            ...prev,
-            [contactId]: [...(prev[contactId] || []), newMessage]
-        }));
+        // 2) Marca mensajes del usuario como "read" y agrega reply (blindado)
+        setMessages(prev => {
+          const prevObj = prev && typeof prev === 'object' ? prev : {};
+          const chatActual = Array.isArray(prevObj[contactId]) ? prevObj[contactId] : [];
 
-        // typing animation
-        setIsTyping(contactId);
+          const chatActualizado = chatActual.map(m =>
+            m.author === userName
+              ? { ...m, status: 'read' }
+              : m
+          );
 
-        setTimeout(() => {
+          return {
+            ...prevObj,
+            [contactId]: [...chatActualizado, reply]
+          };
+        });
 
-            const contact = contacts.find(c => c.PhoneNumber === contactId);
+        setIsTyping(null);
+      } else {
+        // si no encuentra el contacto, igual saca el typing
+        setIsTyping(null);
+      }
+    }, 2000);
+  };
 
-            if (contact) {
-
-                const reply = {
-                    id: Date.now() + 1,
-                    text: getBotResponse(userName, text),
-                    author: contact.name,
-                    time: formatTime(new Date()),
-                    status: 'read'
-                };
-
-                setMessages(prev => {
-
-                    const chatActual = prev[contactId] || [];
-
-                    const chatActualizado = chatActual.map(m =>
-                        m.author === userName
-                            ? { ...m, status: 'read' }
-                            : m
-                    );
-
-                    return {
-                        ...prev,
-                        [contactId]: [...chatActualizado, reply]
-                    };
-                });
-
-                setIsTyping(null);
-            }
-
-        }, 2000);
-    };
-
-    return (
-        <ChatContext.Provider value={{
-            contacts,
-            messages,
-            sendMessage,
-            userName,
-            setUserName,
-            isTyping,
-            logout,
-            openStatus,
-            closeStatus,
-            activeStatus
-        }}>
-            {children}
-        </ChatContext.Provider>
-    );
+  return (
+    <ChatContext.Provider value={{
+      contacts,
+      messages,
+      sendMessage,
+      userName,
+      setUserName,
+      isTyping,
+      logout,
+      openStatus,
+      closeStatus,
+      activeStatus
+    }}>
+      {children}
+    </ChatContext.Provider>
+  );
 };
 
 export const useChat = () => useContext(ChatContext);
