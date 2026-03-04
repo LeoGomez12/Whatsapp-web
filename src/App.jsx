@@ -32,15 +32,16 @@ function App() {
   const [showSplash, setShowSplash] = useState(true);
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    const savedUser = localStorage.getItem('toby_user');
+    const savedUser = localStorage.getItem('elchatdelos_artistas_user');
     return savedUser && savedUser !== 'Usuario';
   });
 
   // 🔥 sincroniza login / logout automáticamente
   useEffect(() => {
     const checkAuth = () => {
-      const savedUser = localStorage.getItem('toby_user');
+      const savedUser = localStorage.getItem('elchatdelos_artistas_user');
       setIsAuthenticated(savedUser && savedUser !== 'Usuario');
+      
     };
 
     window.addEventListener('storage', checkAuth);

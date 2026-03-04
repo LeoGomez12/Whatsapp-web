@@ -31,7 +31,7 @@ const LoadingScreen = ({ onFinished }) => {
                 </div>
                 
                 <div className="loading-bar-container">
-                    <p>Instalando WhatsApp Cracks...</p>
+                    <p>Instalando Wasap Comunidad Artista...</p>
                     <div className="progress-bar">
                         <div 
                             className="progress-fill" 

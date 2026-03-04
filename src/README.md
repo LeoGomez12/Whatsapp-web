@@ -1,6 +1,6 @@
-# CracksApp - Mensajería de Leyendas
+# Comunidad Artista - Mensajería de Leyendas
 
-**CracksApp** es una aplicación de mensajería inspirada en WhatsApp, desarrollada con **React**. Permite a los usuarios interactuar con leyendas del deporte mundial a través de una interfaz moderna, accesible y dinámica.
+**Comunidad Artista** es una aplicación de mensajería inspirada en WhatsApp, desarrollada con **React**. Permite a los usuarios interactuar con leyendas del deporte mundial a través de una interfaz moderna, accesible y dinámica.
 
 ---
 

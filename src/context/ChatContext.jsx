@@ -14,7 +14,7 @@ export const ChatProvider = ({ children }) => {
   // USER
   // ======================
   const [userName, setUserName] = useState(() => {
-    return localStorage.getItem('cracks_user') || 'Usuario';
+    return localStorage.getItem('Comunidad Artista_user') || 'Usuario';
   });
 
   // ======================
@@ -30,8 +30,8 @@ export const ChatProvider = ({ children }) => {
   // messages = { [contactId]: Message[] }
   // ======================
   const [messages, setMessages] = useState(() => {
-    const saved = localStorage.getItem('cracks_messages');
-    const initialUser = localStorage.getItem('cracks_user') || 'Usuario';
+    const saved = localStorage.getItem('Comunidad Artista_messages');
+    const initialUser = localStorage.getItem('Comunidad Artista_user') || 'Usuario';
 
     if (saved) {
       try {
@@ -55,11 +55,11 @@ export const ChatProvider = ({ children }) => {
   // STORAGE
   // ======================
   useEffect(() => {
-    localStorage.setItem('cracks_user', userName);
+    localStorage.setItem('Comunidad Artista_user', userName);
   }, [userName]);
 
   useEffect(() => {
-    localStorage.setItem('cracks_messages', JSON.stringify(messages));
+    localStorage.setItem('Comunidad Artista_messages', JSON.stringify(messages));
   }, [messages]);
 
   // ======================
@@ -93,10 +93,11 @@ export const ChatProvider = ({ children }) => {
   // LOGOUT
   // ======================
   const logout = () => {
-    localStorage.removeItem('cracks_user');
-    localStorage.removeItem('cracks_messages');
+    localStorage.removeItem('Comunidad Artista_user');
+    localStorage.removeItem('Comunidad Artista_messages');
     setUserName('Usuario');
     navigate("/login");
+
   };
 
   // ======================

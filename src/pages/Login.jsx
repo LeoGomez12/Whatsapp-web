@@ -20,10 +20,15 @@ const Login = ({ onLogin }) => {
     return (
         <div className="login-container">
             <form className="login-form" onSubmit={handleLogin}>
-                <h2>Bienvenido al Chat de Cracks App</h2>
+                <h2>Bienvenidos al Chat de la Comunidad de los Artistas</h2>
                 <input type="text" placeholder="Usuario" value={user} onChange={(e) => setUser(e.target.value)} required />
                 <input type="password" placeholder="Contraseña" value={pass} onChange={(e) => setPass(e.target.value)} required />
                 <button type="submit">Entrar</button>
+
+                <p className='login-terms'>
+      Al iniciar sesión, aceptas nuestros <a href="#">Términos y Condiciones</a> y nuestra <a href="#">Política de Privacidad</a>.
+      <span className='login-link'>¿No tienes una cuenta? <a href="#">Regístrate aquí</a></span>
+    </p>
             </form>
         </div>
     );

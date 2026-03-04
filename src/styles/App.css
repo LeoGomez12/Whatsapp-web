@@ -1,15 +1,18 @@
+
+
 /* =========================================
     1. VARIABLES Y RESET
    ========================================= */
 
 :root {
-    --wa-green: #00a884;
-    --wa-dark: #111b21;
-    --wa-bg: #f0f2f5;
-    --text-dark: #3b4a54;
+    --wa-green: 
+rgb(238, 3, 160);
+    --wa-dark: rgb(238, 3, 160) ;
+    --wa-bg: #0c0c0c;
+    --text-dark: #0a0a0a;
     --white: #ffffff;
     --wa-border: #ddd;
-    --wa-end-cesion: #ea0038;
+    --wa-end-cesion: #06010a;
 }
 
 * {
@@ -34,7 +37,8 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background-color: #ffffff;
+    background-color: #e288b5;
+    background-image: url(https://www.defondos.com/wallpaper/cubos-3d-azul.html);
     display: flex;
     justify-content: center;
     align-items: center; 
@@ -56,6 +60,7 @@ body {
     height: 500px;
     margin-bottom: 50px;
     animation: pulse 2s infinite ease-in-out;
+     
 }
 
 .big-logo-splash {
@@ -76,7 +81,7 @@ body {
 .loading-bar-container p {
     font-family: 'Segoe UI', sans-serif;
     font-size: 0.9rem;
-    color: #667781;
+    color: #e8edf0;
     margin: 0;
 }
 
@@ -96,10 +101,10 @@ body {
 
 .percentage {
     display: block;
-    margin-top: 10px;
+    margin-top: 5px;
     color: var(--wa-green);
     font-weight: bold;
-    font-size: 25px;
+    font-size: 15px;
 }
 
 @keyframes pulse {
@@ -119,7 +124,11 @@ body {
     align-items: center;
     width: 100vw;
     height: 100vh;
-    background-color: var(--wa-bg);
+    background-image: url("/black-and-pink-background-zp56n2ns2h6kohnn.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    /* background-color: var(--wa-bg); */
 }
 
 .login-form {
@@ -241,12 +250,12 @@ body {
 
 .sidebar-header {
     height: 60px;
-    background-color: #f0f2f5;
+    background-color: #0c0b0c;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 10px 16px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+    border-bottom: 1px solid rgb(238, 3, 160);
     flex-shrink: 0;
 }
 
