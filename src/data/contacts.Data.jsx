@@ -34,13 +34,6 @@ export const contactsData = [
         lastMsg: 'Iluminara...',
         avatar: 'https://www.diarioel9dejulio.com.ar/wp-content/uploads/2023/04/SAZON12.jpg'
     },
-    {
-        PhoneNumber: '1-987-306-1234',
-        name: 'Pablo lescano',
-        sport: 'Musica',
-        lastMsg: 'ATR CUMBIA',
-        avatar: 'https://www.infobae.com/resizer/v2/https%3A%2F%2Fs3.amazonaws.com%2Farc-wordpress-client-uploads%2Finfobae-wp%2Fwp-content%2Fuploads%2F2018%2F10%2F31162313%2FPablo-Lescano-210.jpg?auth=cfacfac132bf5e5dce50c1252c82e3daee61445fcaeedcaf5081ad7a1108f89f&smart=true&width=992&height=557&quality=85'
-    },
     
     
 ]

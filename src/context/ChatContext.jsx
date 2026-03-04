@@ -1,10 +1,13 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { formatTime, getBotResponse } from '../utils/constants';
 import { contactsData } from '../data/contacts.Data.jsx';
-import { initialMessages } from "../data/initialMessages";
 import { useNavigate } from "react-router-dom";
 
 const ChatContext = createContext();
+
+// Keys storage
+const STORAGE_USER = "ComunidadArtista_user";
+const messagesKeyFor = (u) => `ComunidadArtista_messages__${String(u || "Usuario").trim().toLowerCase()}`;
 
 export const ChatProvider = ({ children }) => {
   const navigate = useNavigate();
@@ -14,7 +17,7 @@ export const ChatProvider = ({ children }) => {
   // USER
   // ======================
   const [userName, setUserName] = useState(() => {
-    return localStorage.getItem('Comunidad Artista_user') || 'Usuario';
+    return localStorage.getItem(STORAGE_USER) || 'Usuario';
   });
 
   // ======================
@@ -24,48 +27,63 @@ export const ChatProvider = ({ children }) => {
   const openStatus = (videoUrl) => setActiveStatus(videoUrl);
   const closeStatus = () => setActiveStatus(null);
 
+  // helper para comparar números aunque tengan guiones/espacios
+  const normalize = (v) => String(v ?? "").replace(/[^0-9]/g, "");
+
   // ======================
-  // MENSAJES
-  // Estructura esperada:
-  // messages = { [contactId]: Message[] }
+  // MENSAJES (por usuario)
   // ======================
   const [messages, setMessages] = useState(() => {
-    const saved = localStorage.getItem('Comunidad Artista_messages');
-    const initialUser = localStorage.getItem('Comunidad Artista_user') || 'Usuario';
+    const saved = localStorage.getItem(messagesKeyFor(localStorage.getItem(STORAGE_USER)));
 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-
-        // Blindaje: debe ser objeto (NO array) para tu estructura actual
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          return parsed;
-        }
-      } catch (e) {
-        // si el JSON está roto, caemos a initialMessages
-      }
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      } catch {}
     }
-
-    return initialMessages(initialUser);
+    return {};
   });
 
   const [isTyping, setIsTyping] = useState(null);
 
   // ======================
-  // STORAGE
+  // STORAGE (usuario)
   // ======================
   useEffect(() => {
-    localStorage.setItem('Comunidad Artista_user', userName);
+    if (!userName) return;
+    localStorage.setItem(STORAGE_USER, userName);
   }, [userName]);
 
+  // ======================
+  // Cuando cambia el usuario: cargar sus mensajes (o vacío)
+  // ======================
   useEffect(() => {
-    localStorage.setItem('Comunidad Artista_messages', JSON.stringify(messages));
-  }, [messages]);
+    if (!userName || userName === "Usuario") return;
+
+    const saved = localStorage.getItem(messagesKeyFor(userName));
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          setMessages(parsed);
+          return;
+        }
+      } catch {}
+    }
+    setMessages({});
+  }, [userName]);
+
+  // ======================
+  // Guardar mensajes del usuario actual (en su key)
+  // ======================
+  useEffect(() => {
+    if (!userName || userName === "Usuario") return;
+    localStorage.setItem(messagesKeyFor(userName), JSON.stringify(messages));
+  }, [messages, userName]);
 
   // ======================
   // (OPCIONAL) Marcar como leídos los mensajes del usuario
-  // cuando cambia el userName, sin romper (messages es OBJETO)
-  // Si no querés esto, podés borrar todo este useEffect.
   // ======================
   useEffect(() => {
     if (userName === 'Usuario') return;
@@ -93,23 +111,31 @@ export const ChatProvider = ({ children }) => {
   // LOGOUT
   // ======================
   const logout = () => {
-    localStorage.removeItem('Comunidad Artista_user');
-    localStorage.removeItem('Comunidad Artista_messages');
-    setUserName('Usuario');
-    navigate("/login");
+    // borra usuario activo
+    localStorage.removeItem(STORAGE_USER);
 
+    // opcional: si querés borrar también el historial del usuario actual:
+    // if (userName && userName !== "Usuario") localStorage.removeItem(messagesKeyFor(userName));
+
+    setUserName("Usuario");
+    setMessages({});
+    setIsTyping(null);
+    navigate("/login");
   };
 
   // ======================
   // SEND MESSAGE
   // ======================
   const sendMessage = (contactId, text) => {
+    const cleanText = (text ?? "").trim();
+    if (!contactId || cleanText.length === 0) return;
+
     const hora = formatTime(new Date());
 
     const newMessage = {
       id: Date.now(),
-      text,
-      author: userName,
+      text: cleanText,
+      author: userName ?? "Usuario",
       time: hora,
       status: 'sent'
     };
@@ -125,43 +151,45 @@ export const ChatProvider = ({ children }) => {
       };
     });
 
-    // typing animation
     setIsTyping(contactId);
 
     setTimeout(() => {
-      const contact = contacts.find(c => c.PhoneNumber === contactId);
+      const contact = contacts.find(c =>
+        normalize(c.PhoneNumber ?? c.phoneNumber ?? c.id) === normalize(contactId)
+      );
 
-      if (contact) {
-        const reply = {
-          id: Date.now() + 1,
-          text: getBotResponse(userName, text),
-          author: contact.name,
-          time: formatTime(new Date()),
-          status: 'read'
+      const contactName = contact?.name ?? "Contacto";
+
+      const reply = {
+        id: Date.now() + 1,
+        text: getBotResponse({
+          userName: userName ?? "Usuario",
+          userText: cleanText,
+          contactId,
+          contactName,
+        }),
+        author: contactName,
+        time: formatTime(new Date()),
+        status: 'read'
+      };
+
+      setMessages(prev => {
+        const prevObj = prev && typeof prev === 'object' ? prev : {};
+        const chatActual = Array.isArray(prevObj[contactId]) ? prevObj[contactId] : [];
+
+        const chatActualizado = chatActual.map(m =>
+          m.author === (userName ?? "Usuario")
+            ? { ...m, status: 'read' }
+            : m
+        );
+
+        return {
+          ...prevObj,
+          [contactId]: [...chatActualizado, reply]
         };
+      });
 
-        // 2) Marca mensajes del usuario como "read" y agrega reply (blindado)
-        setMessages(prev => {
-          const prevObj = prev && typeof prev === 'object' ? prev : {};
-          const chatActual = Array.isArray(prevObj[contactId]) ? prevObj[contactId] : [];
-
-          const chatActualizado = chatActual.map(m =>
-            m.author === userName
-              ? { ...m, status: 'read' }
-              : m
-          );
-
-          return {
-            ...prevObj,
-            [contactId]: [...chatActualizado, reply]
-          };
-        });
-
-        setIsTyping(null);
-      } else {
-        // si no encuentra el contacto, igual saca el typing
-        setIsTyping(null);
-      }
+      setIsTyping(null);
     }, 2000);
   };
 
